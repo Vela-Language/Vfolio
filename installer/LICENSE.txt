@@ -1,0 +1,20 @@
+﻿Vfolio 帆页 - License and Third-party Notice
+
+English:
+Vfolio 帆页 is a lightweight Windows PDF reader built with Vela (Apache-2.0).
+PDF rendering uses the bundled PDFium shared library (BSD-3-Clause).
+Vfolio's own source is licensed under GPLv3. Full texts are installed alongside
+this program: LICENSE.txt (GPLv3), LICENSE-PDFIUM.txt and LICENSE-VELA-APACHE2.txt.
+See THIRD_PARTY_NOTICES.md for details.
+
+简体中文：
+Vfolio 帆页是一款用 Vela（Apache-2.0）编写的轻量 Windows PDF 阅读器。
+PDF 渲染使用随包分发的 PDFium 共享库（BSD-3-Clause）。
+Vfolio 自身源码采用 GPLv3 许可。完整许可证已随程序安装：
+LICENSE.txt（GPLv3）、LICENSE-PDFIUM.txt 与 LICENSE-VELA-APACHE2.txt，详见 THIRD_PARTY_NOTICES.md。
+
+繁體中文：
+Vfolio 帆頁是一款以 Vela（Apache-2.0）編寫的輕巧 Windows PDF 閱讀器。
+PDF 渲染使用隨包分發的 PDFium 共享庫（BSD-3-Clause）。
+Vfolio 自身原始碼採用 GPLv3 授權。完整授權條款已隨程式安裝：
+LICENSE.txt（GPLv3）、LICENSE-PDFIUM.txt 與 LICENSE-VELA-APACHE2.txt，詳見 THIRD_PARTY_NOTICES.md。

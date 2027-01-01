@@ -1,0 +1,5 @@
+﻿# Build/runtime outputs
+/dist/
+*.log
+__pycache__/
+*.pyc

@@ -1,0 +1,158 @@
+# Vfolio (帆页) - a lightweight native PDF reader.
+# Vela shell: argument parsing, path hand-off, home loop and reader loop.
+# PDFium rendering + Win32/GDI+ UI live in vfolio_pdf.pyd loaded via _cabi.
+#   vfolio.exe             -> home window
+#   vfolio.exe file.pdf    -> open reader directly
+#   vfolio_cli.exe --probe file.pdf -> headless PDFium render probe
+
+import _cabi
+import _sysio
+
+
+def send_path(mod, path):
+    # _cabi.call passes two int64 args; ferry raw argv bytes in 4-byte chunks.
+    n = _sysio.byte_len(path)
+    i = 0
+    while i < n:
+        c = 0
+        k = 0
+        while k < 4:
+            if i + k < n:
+                c = c | (_sysio.byte_at(path, i + k) << (8 * k))
+            k = k + 1
+        _cabi.call(mod, "path_chunk", i, c)
+        i = i + 4
+    _cabi.call(mod, "path_end", n, 0)
+    return 0
+
+
+def send_out_path(mod, path):
+    n = _sysio.byte_len(path)
+    i = 0
+    while i < n:
+        c = 0
+        k = 0
+        while k < 4:
+            if i + k < n:
+                c = c | (_sysio.byte_at(path, i + k) << (8 * k))
+            k = k + 1
+        _cabi.call(mod, "out_chunk", i, c)
+        i = i + 4
+    _cabi.call(mod, "out_end", n, 0)
+    return 0
+
+
+def view_loop(mod):
+    rc = _cabi.call(mod, "view_open", 0, 0)
+    if rc != 0:
+        return -1
+    alive = 1
+    alive = _cabi.call(mod, "view_tick", 0, 0)
+    while alive == 0:
+        alive = _cabi.call(mod, "view_tick", 0, 0)
+    _cabi.call(mod, "view_close", 0, 0)
+    return 0
+
+
+def run_probe(mod, path):
+    send_path(mod, path)
+    _cabi.call(mod, "probe", 0, 0)
+    return 0
+
+
+def run_selftest(mod, path, out_path):
+    send_path(mod, path)
+    send_out_path(mod, out_path)
+    _cabi.call(mod, "ui_selftest", 900, 640)
+    return 0
+
+
+def run_selftest_sidebar(mod, path, out_path):
+    send_path(mod, path)
+    send_out_path(mod, out_path)
+    _cabi.call(mod, "ui_selftest_sidebar", 1100, 720)
+    return 0
+
+
+def run_selftest_home(mod, out_path):
+    send_out_path(mod, out_path)
+    _cabi.call(mod, "ui_selftest_home", 640, 448)
+    return 0
+
+
+def home_loop(mod):
+    rc = _cabi.call(mod, "home_open", 0, 0)
+    if rc != 0:
+        return 0
+    action = 0
+    while action == 0:
+        action = _cabi.call(mod, "home_tick", 0, 0)
+    return action
+
+
+def main():
+    argc = _sysio.argc()
+    probe = 0
+    selftest = 0
+    selftest_sidebar = 0
+    selftest_home = 0
+    help_flag = 0
+    has_path = 0
+    path = ""
+    out_path = ""
+    i = 1
+    while i < argc:
+        arg = _sysio.argv(i)
+        if arg == "--probe":
+            probe = 1
+        elif arg == "--selftest":
+            selftest = 1
+        elif arg == "--selftest-sidebar":
+            selftest = 1
+            selftest_sidebar = 1
+        elif arg == "--selftest-home":
+            selftest = 1
+            selftest_home = 1
+        elif arg == "-h" or arg == "--help":
+            help_flag = 1
+        elif selftest == 1 and out_path == "":
+            out_path = arg
+        elif has_path == 0:
+            path = arg
+            has_path = 1
+        else:
+            path = arg
+            has_path = 1
+        i = i + 1
+    mod = _cabi.load_pyd("python315.dll", "vfolio_pdf.pyd", "PyInit_vfolio_pdf")
+    if mod == 0:
+        return 0
+    if help_flag == 1:
+        _cabi.call(mod, "show_help", 0, 0)
+        return 0
+    if probe == 1:
+        if has_path == 1:
+            _cabi.call(mod, "console_attach", 0, 0)
+            run_probe(mod, path)
+        return 0
+    if selftest == 1:
+        if out_path != "":
+            if selftest_home == 1:
+                run_selftest_home(mod, out_path)
+            elif has_path == 1 and selftest_sidebar == 1:
+                run_selftest_sidebar(mod, path, out_path)
+            elif has_path == 1:
+                run_selftest(mod, path, out_path)
+        return 0
+    if has_path == 1:
+        send_path(mod, path)
+        view_loop(mod)
+        return 0
+    action = home_loop(mod)
+    _cabi.call(mod, "home_close", 0, 0)
+    if action == 2:
+        view_loop(mod)
+    return 0
+
+
+main()
